@@ -6,10 +6,10 @@ public class GameState {
     private Team possession;
 
     private int quarter = 1;
-    private int clockSeconds = 15 * 60;   // 15 minute quarters
+    private int clockSeconds = 15 * 60;
     private int down = 1;
     private int yardsToGo = 10;
-    private int fieldPosition = 25;       // yards from the offense's own end zone (0 to 100)
+    private int fieldPosition = 25;
 
     public GameState(Team home, Team away) {
         this.home = home;
@@ -49,7 +49,7 @@ public class GameState {
         return "a punt";
     }
 
-    // The computer opponent's play calling
+    // Opponent play-calling 
     public int chooseComputerPlay(Random random) {
         int distance = (100 - fieldPosition) + 17;   // field goal distance
         if (down == 4) {
@@ -58,7 +58,7 @@ public class GameState {
             } else if (fieldPosition < 55) {
                 return 5;
             } else {
-                return 2;   // go for it
+                return 2;
             }
         }
         int roll = random.nextInt(100);
@@ -71,16 +71,16 @@ public class GameState {
         }
     }
 
-    // ----- Plays -----
+    // Plays: 
 
     private void rushPlay(Random random) {
         clockSeconds -= 40;
         if (random.nextInt(100) < 3) {
-            System.out.println("Fumble! Turnover.");
+            System.out.println("Fumble!");
             turnover();
             return;
         }
-        int yards = random.nextInt(11) - 1;   // -1 to 9 yards
+        int yards = random.nextInt(11) - 1;
         System.out.println("Run for " + yards + " yards.");
         advance(yards);
     }
@@ -93,7 +93,7 @@ public class GameState {
             turnover();
         } else if (roll < 68) {
             clockSeconds -= 30;
-            int yards = 4 + random.nextInt(9);   // 4 to 12 yards
+            int yards = 4 + random.nextInt(9);
             System.out.println("Short pass complete for " + yards + " yards.");
             advance(yards);
         } else {
@@ -111,7 +111,7 @@ public class GameState {
             turnover();
         } else if (roll < 40) {
             clockSeconds -= 30;
-            int yards = 15 + random.nextInt(26);   // 15 to 40 yards
+            int yards = 15 + random.nextInt(26);
             System.out.println("Deep pass complete for " + yards + " yards!");
             advance(yards);
         } else {

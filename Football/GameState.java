@@ -17,25 +17,229 @@ public class GameState {
         this.possession = home;
     }
 
-    // Step 2: one hardcoded play. Everything here gets replaced as the game grows.
-    public void runPlay(Random random) {
-        int yards = random.nextInt(9);    // 0 to 8 yards
+    public Team getPossession() {
+        return possession;
+    }
+
+    public boolean isGameOver() {
+        return quarter > 4;
+    }
+
+    // playType: 1 = run, 2 = short pass, 3 = deep pass, 4 = field goal, 5 = punt
+    public void runPlay(int playType, Random random) {
+        if (playType == 1) {
+            rushPlay(random);
+        } else if (playType == 2) {
+            shortPass(random);
+        } else if (playType == 3) {
+            deepPass(random);
+        } else if (playType == 4) {
+            fieldGoal(random);
+        } else {
+            punt(random);
+        }
+        checkQuarter();
+    }
+
+    public String playName(int playType) {
+        if (playType == 1) return "a run";
+        if (playType == 2) return "a short pass";
+        if (playType == 3) return "a deep pass";
+        if (playType == 4) return "a field goal attempt";
+        return "a punt";
+    }
+
+    // The computer opponent's play calling
+    public int chooseComputerPlay(Random random) {
+        int distance = (100 - fieldPosition) + 17;   // field goal distance
+        if (down == 4) {
+            if (distance <= 50) {
+                return 4;
+            } else if (fieldPosition < 55) {
+                return 5;
+            } else {
+                return 2;   // go for it
+            }
+        }
+        int roll = random.nextInt(100);
+        if (roll < 45) {
+            return 1;
+        } else if (roll < 80) {
+            return 2;
+        } else {
+            return 3;
+        }
+    }
+
+    // ----- Plays -----
+
+    private void rushPlay(Random random) {
+        clockSeconds -= 40;
+        if (random.nextInt(100) < 3) {
+            System.out.println("Fumble! Turnover.");
+            turnover();
+            return;
+        }
+        int yards = random.nextInt(11) - 1;   // -1 to 9 yards
+        System.out.println("Run for " + yards + " yards.");
+        advance(yards);
+    }
+
+    private void shortPass(Random random) {
+        int roll = random.nextInt(100);
+        if (roll < 3) {
+            clockSeconds -= 20;
+            System.out.println("Intercepted!");
+            turnover();
+        } else if (roll < 68) {
+            clockSeconds -= 30;
+            int yards = 4 + random.nextInt(9);   // 4 to 12 yards
+            System.out.println("Short pass complete for " + yards + " yards.");
+            advance(yards);
+        } else {
+            clockSeconds -= 10;
+            System.out.println("Pass incomplete.");
+            advance(0);
+        }
+    }
+
+    private void deepPass(Random random) {
+        int roll = random.nextInt(100);
+        if (roll < 8) {
+            clockSeconds -= 20;
+            System.out.println("Intercepted!");
+            turnover();
+        } else if (roll < 40) {
+            clockSeconds -= 30;
+            int yards = 15 + random.nextInt(26);   // 15 to 40 yards
+            System.out.println("Deep pass complete for " + yards + " yards!");
+            advance(yards);
+        } else {
+            clockSeconds -= 10;
+            System.out.println("Deep pass incomplete.");
+            advance(0);
+        }
+    }
+
+    private void fieldGoal(Random random) {
+        clockSeconds -= 10;
+        int distance = (100 - fieldPosition) + 17;
+        int chance;
+        if (distance <= 30) {
+            chance = 95;
+        } else if (distance <= 40) {
+            chance = 85;
+        } else if (distance <= 50) {
+            chance = 65;
+        } else if (distance <= 60) {
+            chance = 30;
+        } else {
+            chance = 0;
+        }
+        System.out.println(distance + " yard field goal attempt...");
+        if (random.nextInt(100) < chance) {
+            System.out.println("It's good! " + possession.getName() + " scores 3.");
+            possession.addPoints(3);
+            startDrive(otherTeam(), 25);
+        } else {
+            System.out.println("No good! Turnover.");
+            turnover();
+        }
+    }
+
+    private void punt(Random random) {
+        clockSeconds -= 15;
+        int yards = 35 + random.nextInt(16);   // 35 to 50 yards
+        int landing = fieldPosition + yards;
+        System.out.println(possession.getName() + " punts " + yards + " yards.");
+        if (landing >= 100) {
+            System.out.println("Touchback.");
+            startDrive(otherTeam(), 20);
+        } else {
+            startDrive(otherTeam(), 100 - landing);
+        }
+    }
+
+    private void advance(int yards) {
         fieldPosition += yards;
         yardsToGo -= yards;
-        clockSeconds -= 40;
-        down++;
-        // TODO (Step 3): if yardsToGo <= 0, reset to 1st & 10.
-        // TODO (Step 3): if down > 4, turnover on downs.
+        if (fieldPosition >= 100) {
+            touchdown();
+        } else if (yardsToGo <= 0) {
+            down = 1;
+            yardsToGo = Math.min(10, 100 - fieldPosition);
+            System.out.println("First down!");
+        } else {
+            down++;
+            if (down > 4) {
+                System.out.println("Turnover on downs!");
+                turnover();
+            }
+        }
     }
+
+    private void touchdown() {
+        System.out.println("TOUCHDOWN " + possession.getName() + "! Extra point is good.");
+        possession.addPoints(7);
+        startDrive(otherTeam(), 25);
+    }
+
+    // Other team gets the ball where the play ended
+    private void turnover() {
+        startDrive(otherTeam(), 100 - fieldPosition);
+    }
+
+    private void startDrive(Team team, int position) {
+        possession = team;
+        fieldPosition = position;
+        down = 1;
+        yardsToGo = 10;
+    }
+
+    private Team otherTeam() {
+        if (possession == home) {
+            return away;
+        }
+        return home;
+    }
+
+    private void checkQuarter() {
+        if (clockSeconds <= 0) {
+            quarter++;
+            clockSeconds = 15 * 60;
+            if (quarter == 3) {
+                System.out.println("--- Halftime ---");
+                startDrive(away, 25);
+            } else if (quarter <= 4) {
+                System.out.println("--- End of quarter ---");
+            }
+        }
+    }
+
+    // ----- Printing -----
 
     public void printStatus() {
         int minutes = clockSeconds / 60;
         int seconds = clockSeconds % 60;
-        System.out.printf("Q%d %d:%02d | %s %d - %s %d | %s & %d at %s%n",
+        System.out.printf("Q%d %d:%02d | %s %d - %s %d | %s has the ball | %s & %d at %s%n",
                 quarter, minutes, seconds,
                 home.getName(), home.getScore(),
                 away.getName(), away.getScore(),
+                possession.getName(),
                 ordinal(down), yardsToGo, describeFieldPosition());
+    }
+
+    public void printFinalScore() {
+        System.out.println("===== FINAL =====");
+        System.out.println(home.getName() + " " + home.getScore() + " - "
+                + away.getName() + " " + away.getScore());
+        if (home.getScore() > away.getScore()) {
+            System.out.println(home.getName() + " win!");
+        } else if (away.getScore() > home.getScore()) {
+            System.out.println(away.getName() + " win!");
+        } else {
+            System.out.println("It's a tie!");
+        }
     }
 
     private String describeFieldPosition() {

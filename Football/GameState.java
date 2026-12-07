@@ -6,10 +6,10 @@ public class GameState {
     private Team possession;
 
     private int quarter = 1;
-    private int clockSeconds = 15 * 60;   // 15 minute quarters
+    private int clockSeconds = 15 * 60; 
     private int down = 1;
     private int yardsToGo = 10;
-    private int fieldPosition = 25;       // yards from the offense's own end zone (0 to 100)
+    private int fieldPosition = 25;
 
     public GameState(Team home, Team away) {
         this.home = home;
@@ -49,7 +49,7 @@ public class GameState {
         return "a punt";
     }
 
-    // The computer opponent's play calling
+    // Opponent play calling
     public int chooseComputerPlay(Random random) {
         int distance = (100 - fieldPosition) + 17;   // field goal distance
         if (down == 4) {
@@ -71,7 +71,7 @@ public class GameState {
         }
     }
 
-    // ----- Plays -----
+    // PLAYS
 
     private void rushPlay(Random random) {
         clockSeconds -= 40;
@@ -80,7 +80,7 @@ public class GameState {
             turnover();
             return;
         }
-        int yards = random.nextInt(11) - 1;   // -1 to 9 yards
+        int yards = random.nextInt(11) - 1;
         System.out.println("Run for " + yards + " yards.");
         advance(yards);
     }
@@ -93,7 +93,7 @@ public class GameState {
             turnover();
         } else if (roll < 68) {
             clockSeconds -= 30;
-            int yards = 4 + random.nextInt(9);   // 4 to 12 yards
+            int yards = 4 + random.nextInt(9);
             System.out.println("Short pass complete for " + yards + " yards.");
             advance(yards);
         } else {
@@ -111,7 +111,7 @@ public class GameState {
             turnover();
         } else if (roll < 40) {
             clockSeconds -= 30;
-            int yards = 15 + random.nextInt(26);   // 15 to 40 yards
+            int yards = 15 + random.nextInt(26);
             System.out.println("Deep pass complete for " + yards + " yards!");
             advance(yards);
         } else {
@@ -149,7 +149,7 @@ public class GameState {
 
     private void punt(Random random) {
         clockSeconds -= 15;
-        int yards = 35 + random.nextInt(16);   // 35 to 50 yards
+        int yards = 35 + random.nextInt(16);
         int landing = fieldPosition + yards;
         System.out.println(possession.getName() + " punts " + yards + " yards.");
         if (landing >= 100) {
@@ -172,19 +172,17 @@ public class GameState {
         } else {
             down++;
             if (down > 4) {
-                System.out.println("Turnover on downs!");
+                System.out.println("Turnover!");
                 turnover();
             }
         }
     }
 
     private void touchdown() {
-        System.out.println("TOUCHDOWN " + possession.getName() + "! Extra point is good.");
+        System.out.println("TOUCHDOWN " + possession.getName() + "! The extra point is good.");
         possession.addPoints(7);
         startDrive(otherTeam(), 25);
     }
-
-    // Other team gets the ball where the play ended
     private void turnover() {
         startDrive(otherTeam(), 100 - fieldPosition);
     }
@@ -202,7 +200,7 @@ public class GameState {
         }
         return home;
     }
-
+// This is just to check for what quarter the game is in
     private void checkQuarter() {
         if (clockSeconds <= 0) {
             quarter++;
@@ -216,7 +214,7 @@ public class GameState {
         }
     }
 
-    // ----- Printing -----
+    // Print Statements
 
     public void printStatus() {
         int minutes = clockSeconds / 60;
@@ -241,18 +239,19 @@ public class GameState {
             System.out.println("It's a tie!");
         }
     }
-
+// To show the final score of the game ^^^
     private String describeFieldPosition() {
         if (fieldPosition <= 50) return "own " + fieldPosition;
         return "opp " + (100 - fieldPosition);
     }
-
+// This is just to describe where the ball is located ^^^
     private String ordinal(int n) {
         switch (n) {
             case 1: return "1st";
             case 2: return "2nd";
             case 3: return "3rd";
             default: return n + "th";
+                // Further usage to good grammar rules specifying to football
         }
     }
 }
